@@ -5,6 +5,8 @@ import { renderPageToHtml } from './core/renderer.js';
 import { bundleIslands } from './core/bundler.js';
 import { IslandInstance } from './core/island-registry.js';
 import { convertImagesToWebp, WebpOptions, ConvertedImage, DEFAULT_RASTER_EXTENSIONS } from './core/image-processor.js';
+import { loadEnvFile } from './core/env.js';
+export type { LoadEnvOptions, LoadEnvResult } from './core/env.js';
 
 export { Island, island } from './core/island.js';
 export type { IslandProps } from './core/island.js';
@@ -17,6 +19,7 @@ export { createEngine, ReactHtmlEngine } from './server/engine.js';
 export type { EngineOptions } from './server/engine.js';
 export { convertImagesToWebp, DEFAULT_RASTER_EXTENSIONS };
 export type { WebpOptions, ConvertedImage };
+export { loadEnvFile, parseEnvContent, resolveEnvFilePath } from './core/env.js';
 
 export interface BuildConfig {
   root?: string;
@@ -26,6 +29,8 @@ export interface BuildConfig {
   minify?: boolean;
   clientRuntime?: 'react' | 'preact';
   webp?: boolean | WebpOptions;
+  /** Custom .env file path (resolved relative to root), or false to disable auto-loading */
+  envFile?: string | false;
 }
 
 export interface BuildResult {
@@ -56,6 +61,7 @@ async function findFilesRecursively(dir: string, extensions: string[]): Promise<
 
 export async function build(config: BuildConfig = {}): Promise<BuildResult> {
   const root = path.resolve(config.root || process.cwd());
+  loadEnvFile({ root, envFile: config.envFile });
   const outDir = path.resolve(root, config.outDir || 'dist');
   const minify = config.minify ?? true;
 

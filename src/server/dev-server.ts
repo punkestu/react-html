@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { existsSync, watch } from 'node:fs';
 import path from 'node:path';
 import { build, BuildConfig } from '../index.js';
+import { loadEnvFile, resolveEnvFilePath } from '../core/env.js';
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -64,6 +65,22 @@ export async function createDevServer(options: DevServerOptions = {}): Promise<h
         if (filename && !filename.includes('.react-html') && !filename.includes('dist')) {
           triggerRebuild();
         }
+      });
+    } catch {
+      // Fallback
+    }
+  }
+
+  const resolvedEnv = resolveEnvFilePath(root, options.envFile);
+  if (resolvedEnv.path && existsSync(resolvedEnv.path)) {
+    try {
+      watch(resolvedEnv.path, () => {
+        try {
+          loadEnvFile({ root, envFile: options.envFile, override: true });
+        } catch (err) {
+          console.error(`[react-html] Env reload error:`, err);
+        }
+        triggerRebuild();
       });
     } catch {
       // Fallback

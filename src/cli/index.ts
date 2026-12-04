@@ -42,6 +42,7 @@ Options:
   --no-minify               Disable minification for island bundles
   --no-webp                 Disable automatic WebP image conversion on build
   --webp-quality <number>   WebP quality from 1 to 100 (default: 80)
+  --env <file>              Custom .env file path (default: .env if present)
   --root <path>             Project root directory (default: cwd)
 
 Docs Options:
@@ -69,6 +70,30 @@ Docs Options:
   const webpQuality = webpQualityStr ? parseInt(webpQualityStr, 10) : undefined;
   const webp = disableWebp ? false : (webpQuality ? { quality: webpQuality } : true);
 
+  let envFile: string | undefined;
+  for (const flag of ['--env', '--env-file']) {
+    const eqPrefix = `${flag}=`;
+    const eqArg = args.find(a => a.startsWith(eqPrefix));
+    if (eqArg !== undefined) {
+      const val = eqArg.slice(eqPrefix.length);
+      if (!val) {
+        console.error(`❌ [react-html] Missing file path for ${flag}.`);
+        process.exit(1);
+      }
+      envFile = val;
+      break;
+    }
+    if (hasFlag(flag)) {
+      const val = getArgValue(flag);
+      if (!val || val.startsWith('-')) {
+        console.error(`❌ [react-html] Missing file path for ${flag}.`);
+        process.exit(1);
+      }
+      envFile = val;
+      break;
+    }
+  }
+
   if (command === 'build') {
     console.log(`\n🚀 [react-html] Building static site (${clientRuntime === 'preact' ? '⚡ Preact Ultra-Light' : 'React 19'})...`);
     const startTime = Date.now();
@@ -79,7 +104,8 @@ Docs Options:
         outDir,
         minify,
         clientRuntime,
-        webp
+        webp,
+        envFile
       });
       console.log(`✅ [react-html] Build successful in ${Date.now() - startTime}ms`);
       console.log(`📄 Pages compiled (${result.pages.length}):`);
@@ -130,7 +156,8 @@ Docs Options:
         pagesDir,
         outDir,
         port,
-        host
+        host,
+        envFile
       });
     } catch (err: any) {
       console.error(`❌ [react-html] Dev server failed:`, err?.message || err);

@@ -6,6 +6,7 @@ import { loadPageModule } from '../core/loader.js';
 import { renderPageToHtml } from '../core/renderer.js';
 import { bundleIslands, ClientRuntime } from '../core/bundler.js';
 import { IslandInstance } from '../core/island-registry.js';
+import { loadEnvFile } from '../core/env.js';
 
 export interface EngineOptions {
   /** Project root directory (default: process.cwd()) */
@@ -22,6 +23,8 @@ export interface EngineOptions {
   basePath?: string;
   /** Client runtime for island hydration ('react' | 'preact', default: 'react') */
   clientRuntime?: ClientRuntime;
+  /** Custom .env file path (resolved relative to root), or false to disable auto-loading */
+  envFile?: string | false;
 }
 
 const MIME_TYPES: Record<string, string> = {
@@ -51,6 +54,7 @@ export class ReactHtmlEngine {
 
   constructor(options: EngineOptions = {}) {
     this.root = path.resolve(options.root || process.cwd());
+    loadEnvFile({ root: this.root, envFile: options.envFile });
     this.isProduction =
       options.isProduction !== undefined
         ? options.isProduction
